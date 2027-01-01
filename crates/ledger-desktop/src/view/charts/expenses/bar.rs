@@ -40,9 +40,9 @@ impl Chart {
 
                     // Calculate current period data
                     let current_interval = app_state.values.get_period_interval();
-                    let period = app_state.values.period.clone();
+                    let period = app_state.values.period;
                     let (bars, values) =
-                        calculate_aggregated(daily_balance, current_interval, &period);
+                        calculate_aggregated(daily_balance, current_interval, period);
 
                     let values = values
                         .into_iter()
@@ -65,7 +65,7 @@ impl Chart {
 fn calculate_aggregated(
     daily_balance: &DailyBalance,
     range: std::ops::Range<NaiveDate>,
-    period: &Period,
+    period: Period,
 ) -> (Vec<bar::BarData>, HashMap<String, Vec<Option<f64>>>) {
     match period {
         Period::Year => aggregate_by_month(daily_balance, range),

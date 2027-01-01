@@ -1,4 +1,3 @@
-use core::f64;
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -134,9 +133,8 @@ impl Render for Chart {
                     self.plot_inner.bars.iter().map(|b| b.label.clone()).collect();
                 let (x_scale, _y_scale) = self.plot_inner.get_or_compute_scales(&tooltip_data.1);
 
-                let hovered_idx = match find_hovered_bar_index(&x_scale, &labels, mouse_x) {
-                    Some(idx) => idx,
-                    None => return this.child(div()),
+                let Some(hovered_idx) = find_hovered_bar_index(&x_scale, &labels, mouse_x) else {
+                    return this.child(div());
                 };
 
                 let bar_data = &self.plot_inner.bars[hovered_idx];
@@ -337,28 +335,18 @@ impl PlotInner {
         self.previous_period = previous_period;
 
         let mut min_balance = 0.0_f64; // Start at 0 for bar charts
-        let mut max_balance = f64::MIN;
-
-        for values in self.values.values() {
-            for v in values.iter().flatten() {
-                min_balance = v.min(min_balance);
-                max_balance = v.max(max_balance);
+        let previous_values = self
+            .previous_period
+            .iter()
+            .flat_map(|prev| prev.values.values());
+        let mut maximum: Option<f64> = None;
+        for values in self.values.values().chain(previous_values) {
+            for &value in values.iter().flatten() {
+                min_balance = min_balance.min(value);
+                maximum = Some(maximum.map_or(value, |max| max.max(value)));
             }
         }
-
-        if let Some(prev) = &self.previous_period {
-            for values in prev.values.values() {
-                for v in values.iter().flatten() {
-                    min_balance = v.min(min_balance);
-                    max_balance = v.max(max_balance);
-                }
-            }
-        }
-
-        // Handle case where no values exist
-        if max_balance == f64::MIN {
-            max_balance = 1.0;
-        }
+        let mut max_balance = maximum.unwrap_or(1.0);
 
         // Ensure some range even if all values are the same
         if (max_balance - min_balance).abs() < f64::EPSILON {

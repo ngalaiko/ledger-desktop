@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription};
 use ledger::{Account, Balance};
@@ -62,21 +62,18 @@ fn calculate(
     let mut result: HashMap<Account, BTreeMap<chrono::NaiveDate, Balance>> = HashMap::new();
 
     for (account, daily_balances) in daily_balance.iter() {
-        // Collect all dates for this account
-        let dates: BTreeSet<_> = daily_balances.keys().copied().collect();
-
-        if dates.is_empty() {
+        let (Some(&start), Some(&end)) = (
+            daily_balances.keys().next(),
+            daily_balances.keys().next_back(),
+        ) else {
             continue;
-        }
-
-        let range = dates.first().expect("at least one date").clone()
-            ..=dates.last().expect("at least one date").clone();
+        };
 
         let mut running = Balance::default();
         let mut account_running: BTreeMap<chrono::NaiveDate, Balance> = BTreeMap::new();
 
-        let mut current_date = range.start().clone();
-        while range.contains(&current_date) {
+        let mut current_date = start;
+        while current_date <= end {
             if let Some(daily) = daily_balances.get(&current_date) {
                 running.add(daily);
             }

@@ -1,0 +1,15 @@
+when:
+  - event: push
+    branch: '**'
+    tag: '**'
+engine: microvm
+image: nixos
+dependencies: [cargo, rustc, gcc, binutils, clippy, pkg-config, openssl, fontconfig, libxkbcommon, wayland]
+environment:
+  RUSTFLAGS: -Dwarnings
+  CARGO_PROFILE_DEV_DEBUG: '0'
+steps:
+  - name: Clippy
+    command: |
+      unset GITHUB_MIRROR_KEY_B64
+      cargo clippy --all-targets --all-features
